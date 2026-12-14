@@ -15,8 +15,12 @@ export const app = Fastify({ logger: true })
 
 export const globalSaltRounds = 8
 
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
+  : ['http://localhost:3000']
+
 app.register(fastifyCors, {
-  origin: '*',
+  origin: allowedOrigins,
   credentials: true,
 })
 if (!env.JWT_SECRET) {
@@ -43,6 +47,10 @@ app.setErrorHandler((error, _, reply) => {
   }
   reply.status(500).send({ message: 'Internal server error' })
 })
+app.get('/health', async () => {
+  return { status: 'ok' }
+})
+
 const routes = [UserRoutes, MusicRoutes]
 routes.forEach((route) => {
   app.register(route)

@@ -3,8 +3,7 @@ import { MusicNotFoundError } from '@/errors/music-not-found-error'
 import { makeFetchUserMusicsUseCase } from '@/factories/make-fetch-user-musics-use-case'
 import { makeSyncMusicWithUserUseCase } from '@/factories/make-sync-music-with-user-use-case'
 import { FastifyReply, FastifyRequest } from 'fastify'
-import z from 'zod'
-import { ZodError } from 'zod/v3'
+import z, { ZodError } from 'zod'
 
 export async function FetchUserMusicsController(
   request: FastifyRequest,
@@ -24,10 +23,8 @@ export async function FetchUserMusicsController(
     if (err instanceof NotAllowedError) {
       return reply.status(403).send({ message: err.message })
     }
-    console.error(err)
-    return reply
-      .status(500)
-      .send({ message: `Internal Server Error, ${String(err)}` })
+    request.log.error(err)
+    return reply.status(500).send({ message: 'Internal Server Error' })
   }
 }
 
@@ -52,7 +49,7 @@ export async function SyncMusicWithUserController(
     if (err instanceof ZodError) {
       return reply
         .status(400)
-        .send({ message: 'Validation error', issues: err.format() })
+        .send({ message: 'Validation error', issues: err.issues })
     }
     if (err instanceof MusicNotFoundError) {
       return reply.status(404).send({ message: err.message })
@@ -60,9 +57,7 @@ export async function SyncMusicWithUserController(
     if (err instanceof NotAllowedError) {
       return reply.status(403).send({ message: err.message })
     }
-    console.error(err)
-    return reply
-      .status(500)
-      .send({ message: `Internal Server Error, ${String(err)}` })
+    request.log.error(err)
+    return reply.status(500).send({ message: 'Internal Server Error' })
   }
 }

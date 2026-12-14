@@ -1,88 +1,67 @@
 # API Music Launcher (Fastify + Prisma)
 
-Backend API for uploading, downloading, syncing, and managing user-owned musics. Built with Fastify, Prisma, Cloudinary, and JWT auth.
+API REST em **Node.js + TypeScript + Fastify + Prisma** para upload, download, sincronização e gerenciamento de músicas por usuário, utilizando Cloudinary para armazenamento de mídia e autenticação via JWT + refresh token em cookie `httpOnly`.
 
-## Requirements
+## Requisitos
+
 - Node.js 18+
-- PostgreSQL (local, Docker, or remote)
-- Cloudinary account (for media upload)
+- PostgreSQL (local, Docker Compose ou hospedado)
+- Conta no Cloudinary (para upload de mídia)
 
-## Environment
-Create `.env` with at least:
+## Variáveis de Ambiente
+
+Copie `.env.example` para `.env` e configure:
+
 ```env
 PORT=3333
-JWT_SECRET=your_jwt_secret
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-DATABASE_URL=postgresql://user:pass@localhost:5432/dbname
+CORS_ORIGIN="http://localhost:3000"
+JWT_SECRET="replace-with-a-strong-random-secret"
+COOKIE_SECRET="replace-with-a-strong-cookie-secret"
+DATABASE_URL="postgresql://postgres:docker@localhost:5433/music_launcher?schema=public"
+CLOUDINARY_CLOUD_NAME="your_cloud_name"
+CLOUDINARY_API_KEY="your_api_key"
+CLOUDINARY_API_SECRET="your_api_secret"
 ```
 
-## Install & Setup
+## Instalação e Execução Local
+
 ```bash
+git clone https://github.com/DanielLopes41/API-Music-Launcher-CA.git
+cd API-Music-Launcher-CA
 npm install
+docker compose up -d
 npm run prisma:generate
 npm run prisma:migrate
-```
-
-Optional: run Postgres via Docker Compose
-```bash
-docker compose up -d
-```
-
-## Development
-```bash
 npm run dev
 ```
-Server will bind to `PORT` and add `userId` to requests via JWT middleware.
 
-## Project Structure
-- `src/controllers/` – request handlers
-	- `music-controllers.ts` – upload, download, list, delete
-	- `user-music-controllers.ts` – fetch my musics, sync relation
-- `src/usecases/` – business logic (application layer)
-- `src/repositories/` – DB access (Prisma implementations)
-- `src/middlewares/` – auth (`loginRequired`), upload
-- `prisma/schema.prisma` – database schema
+## Arquitetura
 
-## Core Features
-- Upload music to Cloudinary and persist metadata.
-- Download (register from URL) with generated thumbnail.
-- Fetch all musics or only the authenticated user's musics.
-- Sync a music with the authenticated user (create relation).
-- Delete a music and its user relation.
+- `src/controllers/` — handlers HTTP (`auth-controller.ts`, `music-controllers.ts`, `user-music-controllers.ts`)
+- `src/usecases/` — regras de negócio e testes unitários (`.spec.ts`)
+- `src/repositories/` — contratos e implementações Prisma
+- `src/factories/` — composição de casos de uso
+- `src/middlewares/` — autenticação JWT (`loginRequired`) e upload
+- `src/infra/` — integração com Cloudinary
+- `prisma/schema.prisma` — modelos `User`, `Music` e `UserMusic`
 
-## API Endpoints
+## Endpoints Principais
 
-Authentication required for most endpoints (`loginRequired`).
+- `GET /health` — verificação de saúde da API (`{ status: "ok" }`)
+- `POST /user` / `POST /login` / `POST /refresh` — cadastro, login e renovação de token
+- `POST /music/upload` — upload multipart (áudio/vídeo) para o Cloudinary
+- `POST /music/download` — registro de música a partir de URL
+- `GET /music` / `GET /music/me` — listagem geral e músicas do usuário autenticado
+- `PUT /music/:musicId/sync` — vincula música ao usuário autenticado
+- `DELETE /music/:musicId` — remove vínculo e música
 
-- Upload
-	- POST `/music/upload` – multipart file (audio/video). Returns `{ url, fileName }`. Status: 201.
-- Download/Register
-	- POST `/music/download` – body `{ url }`. Returns `{ musicId, cloudinaryUrl, thumbnailUrl }`. Status: 201.
-- List
-	- GET `/music` – list all musics. Status: 200.
-	- GET `/music/me` – list musics linked to current user. Status: 200.
-- Sync Relation
-	- PUT `/music/:musicId/sync` – link music to current user. Status: 204.
-- Delete
-	- DELETE `/music/:musicId` – removes relation and deletes the music. Status: 204.
+## Testes e Build
 
-## Error Handling
-- Validation errors (Zod): 400
-- Unauthorized/Forbidden: 401/403
-- Music not found: 404
-- Payload too large (upload): 413
-- Server errors: 500
+```bash
+npm test
+npm run build
+```
 
-## Cloudinary
-Upload is handled via `upload_stream` for audio/video. The helper returns `{ url, fileName }`. Max size enforced (200MB).
+## Deploy
 
-## Prisma
-Models: `User`, `Music`, `UserMusic` (composite key). Use `npm run prisma:studio` to inspect data.
-
-## Running Tests (optional)
-Add tests with your preferred framework. Example scripts can be added to `package.json`.
-
-## Notes
-- TypeScript augments `FastifyRequest` with `userId` via `@types/fastify-jwt.d.ts`. Ensure `tsconfig.json` includes `typeRoots` and the `@types` folder.
+Como a API utiliza servidor HTTP Fastify contínuo e aceita uploads multipart de mídia (incompatíveis com o limite de 4,5 MB de payload de funções serverless da Vercel), recomenda-se hospedar em plataformas Node.js persistentes como **Render**, **Railway** ou **Fly.io** com banco PostgreSQL (Neon/Supabase/Railway).

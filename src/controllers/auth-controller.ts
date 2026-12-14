@@ -47,6 +47,11 @@ export async function LoginController(
       .status(200)
       .send({ accessToken, message: 'Login completed successfully' })
   } catch (error) {
+    if (error instanceof ZodError) {
+      return reply
+        .status(400)
+        .send({ message: 'Invalid data.', issues: error.issues })
+    }
     if (error instanceof InvalidCredentialsError) {
       return reply.status(401).send({ message: error.message })
     }
@@ -98,7 +103,7 @@ export async function CreateUserController(
         .send({ message: 'Invalid data.', issues: error.issues })
     }
 
-    reply.server.log.error({ err, route: '/user', body: request.body })
+    reply.server.log.error({ err, route: '/user' })
     return reply.status(500).send({ message: 'Internal server error' })
   }
 }

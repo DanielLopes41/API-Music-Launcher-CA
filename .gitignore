@@ -10,14 +10,14 @@ dist/
 .env
 .env.local
 
-# Prisma
+# Database & Local Volumes
+data/
 prisma/dev.db
 prisma/*.db
 
 # Prisma Generated Client
-generated/prisma/
+generated/
 
 # Logs
 logs/
 *.log
-

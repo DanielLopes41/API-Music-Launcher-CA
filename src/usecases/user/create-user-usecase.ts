@@ -1,6 +1,8 @@
 import { UserRepository } from '../../repositories/user-repository'
+import { AlreadyExistsUserError } from '../../errors/already-exists-user-error'
 import { hash } from 'bcrypt'
-import { globalSaltRounds } from '../../app'
+
+const SALT_ROUNDS = 8
 
 interface CreateUserProps {
   email: string
@@ -13,10 +15,10 @@ export class CreateUserUseCase {
   async execute({ email, password }: CreateUserProps) {
     const existingUser = await this.userRepository.findByEmail(email)
     if (existingUser) {
-      throw new Error('User already exists')
+      throw new AlreadyExistsUserError()
     }
 
-    const passwordHash = await hash(password, globalSaltRounds)
+    const passwordHash = await hash(password, SALT_ROUNDS)
 
     const user = await this.userRepository.create({
       email,

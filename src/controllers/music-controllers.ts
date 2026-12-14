@@ -6,8 +6,7 @@ import { makeDeleteMusicUseCase } from '@/factories/make-delete-music-use-case'
 import { makeFetchAllMusicsUseCase } from '@/factories/make-fetch-all-musics-controller'
 import { uploadToCloudinary } from '@/infra/cloudnary'
 import { FastifyReply, FastifyRequest } from 'fastify'
-import z from 'zod'
-import { ZodError } from 'zod/v3'
+import z, { ZodError } from 'zod'
 
 export async function UploadMusicController(
   request: FastifyRequest,
@@ -63,9 +62,7 @@ export async function UploadMusicController(
         .status(413)
         .send({ error: 'File size limit exceeded (Max: 200MB)' })
     }
-    return reply
-      .status(500)
-      .send({ message: `Internal Server Error, ${String(err)}` })
+    return reply.status(500).send({ message: 'Internal Server Error' })
   }
 }
 export async function DownloadMusicController(
@@ -110,14 +107,12 @@ export async function DownloadMusicController(
     if (err instanceof ZodError) {
       return reply
         .status(400)
-        .send({ message: 'Validation error', issues: err.format() })
+        .send({ message: 'Validation error', issues: err.issues })
     }
 
     console.error(err)
 
-    return reply
-      .status(500)
-      .send({ message: `Internal Server Error, ${String(err)}` })
+    return reply.status(500).send({ message: 'Internal Server Error' })
   }
 }
 
@@ -133,9 +128,7 @@ export async function FetchAllMusicsController(
     return reply.status(200).send(musics)
   } catch (err: unknown) {
     console.error(err)
-    return reply
-      .status(500)
-      .send({ message: `Internal Server Error, ${String(err)}` })
+    return reply.status(500).send({ message: 'Internal Server Error' })
   }
 }
 
@@ -179,14 +172,12 @@ export async function DeleteMusicController(
     if (err instanceof ZodError) {
       return reply
         .status(400)
-        .send({ message: 'Validation error', issues: err.format() })
+        .send({ message: 'Validation error', issues: err.issues })
     }
 
     console.error(err)
 
-    return reply
-      .status(500)
-      .send({ message: `Internal Server Error, ${String(err)}` })
+    return reply.status(500).send({ message: 'Internal Server Error' })
   }
 }
 
